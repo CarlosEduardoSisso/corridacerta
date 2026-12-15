@@ -11,7 +11,7 @@ import java.util.*
 class UberAccessibilityService : AccessibilityService() {
 
     private var lastRunAt = 0L
-    private val minIntervalMs = 800L
+    private val minIntervalMs = 600L
     private lateinit var overlay: OverlayManager
 
     override fun onServiceConnected() {
@@ -29,15 +29,33 @@ class UberAccessibilityService : AccessibilityService() {
         if (now - lastRunAt < minIntervalMs) return
         lastRunAt = now
 
-        val root = rootInActiveWindow ?: return
         val texts = mutableListOf<String>()
         val structDump = StringBuilder()
-        collect(root, 0, texts, structDump)
-        root.recycle()
 
-        saveDump(structDump.toString()) // mantém o dump bruto — útil se a Uber mudar o layout
+        // Lê TODAS as janelas da Uber (incluindo pop-ups de oferta por cima do mapa)
+        val allWindows = windows
+        if (!allWindows.isNullOrEmpty()) {
+            for (window in allWindows) {
+                val root = window.root ?: continue
+                if (root.packageName == "com.ubercab.driver") {
+                    collect(root, 0, texts, structDump)
+                }
+                root.recycle()
+            }
+        } else {
+            val root = rootInActiveWindow ?: return
+            collect(root, 0, texts, structDump)
+            root.recycle()
+        }
 
-        val offer = OfferParser.parse(texts.joinToString("\n"))
+        val fullText = texts.joinToString("\n")
+        val hasOfferKeyword = fullText.contains("Aceitar", ignoreCase = true) ||
+                              fullText.contains("Tenho interesse", ignoreCase = true)
+
+        // Salva dump normal OU um dump protegido "OFERTA_" que não é sobrescrito pelo mapa
+        saveDump(structDump.toString(), isOffer = hasOfferKeyword)
+
+        val offer = OfferParser.parse(fullText)
         if (offer == null) {
             overlay.remove()
             return
@@ -69,11 +87,15 @@ class UberAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun saveDump(content: String) {
+    private fun saveDump(content: String, isOffer: Boolean) {
         try {
             val dir = File(filesDir, "dumps").apply { mkdirs() }
+            // Mantém no máximo os últimos 15 dumps para não lotar o celular
+            dir.listFiles()?.sortedBy { it.lastModified() }?.dropLast(15)?.forEach { it.delete() }
+
+            val prefix = if (isOffer) "OFERTA_dump_" else "dump_"
             val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-            File(dir, "dump_$stamp.txt").writeText(content)
+            File(dir, "$prefix$stamp.txt").writeText(content)
         } catch (e: Exception) {
             Log.e("CorridaCerta", "Erro ao salvar dump", e)
         }
