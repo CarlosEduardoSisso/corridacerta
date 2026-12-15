@@ -124,14 +124,30 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun shareLatestDump() {
+        private fun shareLatestDump() {
         val dumpDir = File(filesDir, "dumps")
         val status = findViewById<TextView>(R.id.txtStatus)
-        val latest = dumpDir.listFiles()?.maxByOrNull { it.lastModified() }
+        val allFiles = dumpDir.listFiles()?.toList().orEmpty()
+        val offerFiles = allFiles.filter { it.name.startsWith("OFERTA_") }
+
+        val latest = offerFiles.maxByOrNull { it.lastModified() }
+            ?: allFiles.maxByOrNull { it.lastModified() }
 
         if (latest == null) {
             status.text = "Nenhum dump encontrado ainda."
             return
+        }
+
+        val uri: Uri = FileProvider.getUriForFile(this, "com.sisso.corridacerta.fileprovider", latest)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivity(Intent.createChooser(intent, "Compartilhar dump"))
+        status.text = "Ofertas salvas: ${offerFiles.size} | Enviando: ${latest.name}"
+    }
+
         }
 
         val uri: Uri = FileProvider.getUriForFile(this, "com.sisso.corridacerta.fileprovider", latest)
