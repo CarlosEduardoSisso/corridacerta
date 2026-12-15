@@ -52,7 +52,6 @@ class UberAccessibilityService : AccessibilityService() {
         val hasOfferKeyword = fullText.contains("Aceitar", ignoreCase = true) ||
                               fullText.contains("Tenho interesse", ignoreCase = true)
 
-        // Salva dump normal OU um dump protegido "OFERTA_" que não é sobrescrito pelo mapa
         saveDump(structDump.toString(), isOffer = hasOfferKeyword)
 
         val offer = OfferParser.parse(fullText)
@@ -90,7 +89,7 @@ class UberAccessibilityService : AccessibilityService() {
     private fun saveDump(content: String, isOffer: Boolean) {
         try {
             val dir = File(filesDir, "dumps").apply { mkdirs() }
-            // Mantém no máximo os últimos 15 dumps para não lotar o celular
+            // Mantém os últimos 15 dumps para não lotar a memória
             dir.listFiles()?.sortedBy { it.lastModified() }?.dropLast(15)?.forEach { it.delete() }
 
             val prefix = if (isOffer) "OFERTA_dump_" else "dump_"
