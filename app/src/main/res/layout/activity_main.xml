@@ -85,6 +85,13 @@
         android:layout_marginTop="24dp"
         android:text="Compartilhar último dump (depuração)" />
 
+    <Button
+    android:id="@+id/btnTestCard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="8dp"
+    android:text="Testar Card (Simulação)" />
+
     <TextView
         android:id="@+id/txtStatus"
         android:layout_width="match_parent"
