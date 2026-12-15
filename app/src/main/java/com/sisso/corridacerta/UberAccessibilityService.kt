@@ -50,7 +50,8 @@ class UberAccessibilityService : AccessibilityService() {
 
         val fullText = texts.joinToString("\n")
         val hasOfferKeyword = fullText.contains("Aceitar", ignoreCase = true) ||
-                              fullText.contains("Tenho interesse", ignoreCase = true)
+                              fullText.contains("Tenho interesse", ignoreCase = true) ||
+                              (fullText.contains("R$") && !fullText.contains("Você está offline", ignoreCase = true))
 
         saveDump(structDump.toString(), isOffer = hasOfferKeyword)
 
