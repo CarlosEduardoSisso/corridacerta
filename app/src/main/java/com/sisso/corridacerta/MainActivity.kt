@@ -3,6 +3,8 @@ package com.sisso.corridacerta
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.widget.Button
 import android.widget.EditText
@@ -18,6 +20,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var inMaintenance: EditText
     private lateinit var inMinHour: EditText
     private lateinit var inMinKm: EditText
+
+    private var testOverlay: OverlayManager? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private val hideOverlayRunnable = Runnable { testOverlay?.remove() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,6 +52,50 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnShare).setOnClickListener {
             shareLatestDump()
         }
+
+        findViewById<Button>(R.id.btnTestCard).setOnClickListener {
+            triggerSimulatedOffer()
+        }
+    }
+
+    private fun triggerSimulatedOffer() {
+        val status = findViewById<TextView>(R.id.txtStatus)
+
+        if (!Settings.canDrawOverlays(this)) {
+            status.text = "Permissão 'Aparecer sobre outros apps' não está ativa."
+            return
+        }
+
+        val fakeOffer = RideOffer(
+            category = "UberX",
+            isExclusivo = true,
+            isVerificado = true,
+            fareTotal = 18.50,
+            estimatedRatePerKm = 2.15,
+            bonusIncluded = 3.00,
+            pickupMinutes = 4.0,
+            pickupKm = 1.5,
+            pickupAddress = "Av. Deputado Esteves Rodrigues, Centro",
+            tripMinutes = 14.0,
+            tripKm = 7.1,
+            tripAddress = "Shopping Ibituruna",
+            passengerRating = 4.92,
+            passengerRatingCount = 148,
+            isPreview = false
+        )
+
+        val criteria = CriteriaStore.load(this)
+        val eval = DecisionEngine.evaluate(fakeOffer, criteria)
+
+        if (testOverlay == null) {
+            testOverlay = OverlayManager(applicationContext)
+        }
+
+        handler.removeCallbacks(hideOverlayRunnable)
+        testOverlay?.show(fakeOffer, eval)
+        status.text = "Exibindo card simulado por 10 segundos..."
+
+        handler.postDelayed(hideOverlayRunnable, 10_000L)
     }
 
     private fun loadCriteriaIntoFields() {
@@ -92,5 +142,11 @@ class MainActivity : AppCompatActivity() {
         }
         startActivity(Intent.createChooser(intent, "Compartilhar dump"))
         status.text = "Compartilhando: ${latest.name}"
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacks(hideOverlayRunnable)
+        testOverlay?.remove()
+        super.onDestroy()
     }
 }
