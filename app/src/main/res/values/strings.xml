@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">CorridaCerta</string>
+    <string name="accessibility_service_description">Lê o conteúdo da tela do app Motorista da Uber para registrar os dados das corridas oferecidas (uso pessoal, fase de captura de dados).</string>
+</resources>
