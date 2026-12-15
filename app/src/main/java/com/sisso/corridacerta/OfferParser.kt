@@ -15,42 +15,39 @@ data class RideOffer(
     val tripAddress: String,
     val passengerRating: Double?,
     val passengerRatingCount: Int?,
-    val isPreview: Boolean // true = "Radar de Viagens" (Tenho interesse); false = oferta direta (Aceitar)
+    val isPreview: Boolean
 )
 
-/**
- * Faz o parse a partir do texto puro que o AccessibilityService captura da
- * tela da Uber (uma lista de textos, um por linha). Baseado nos padrões
- * observados nas telas reais — não depende de resource-id, então tende a
- * sobreviver melhor a pequenas mudanças visuais da Uber. Se a Uber mudar o
- * texto dos rótulos, os regex abaixo precisam ser ajustados.
- */
 object OfferParser {
 
-    private val fareLineRegex = Regex("""^R\$\s*[\d.,]+$""")
-    private val fareValueRegex = Regex("""R\$\s*([\d.,]+)""")
+    private val fareValueRegex = Regex("""(?<!\+)R\$\s*([\d.,]+)""")
     private val estRateRegex = Regex("""Est\.?\s*de\s*R\$\s*([\d.,]+)\s*/\s*km""", RegexOption.IGNORE_CASE)
     private val bonusRegex = Regex("""\+R\$\s*([\d.,]+)\s*inclu[ií]d[ao]""", RegexOption.IGNORE_CASE)
-    private val ratingRegex = Regex("""^(\d[\d,]*)\s*\((\d+)\)$""")
-    private val segmentRegex = Regex("""^(\d+)\s*min(?:utos)?\s*\(([\d.,]+)\s*km\)$""", RegexOption.IGNORE_CASE)
-    private val categoryRegex = Regex("""^(UberX|Priority|Comfort|Black|UberXL|Bag|Van)$""", RegexOption.IGNORE_CASE)
+    private val ratingRegex = Regex("""^(\d[.,]\d+)\s*\((\d+)\)$""")
+    // Aceita "15 min (3.2 km)", "15 minutos (3,2 km)" e também "1 h 10 min (45.0 km)"
+    private val segmentRegex = Regex("""(?:(\d+)\s*h\s*)?(\d+)\s*min(?:utos)?\s*\(([\d.,]+)\s*km\)""", RegexOption.IGNORE_CASE)
+    private val categoryRegex = Regex("""^(UberX|Priority|Comfort|Conforto|Black|UberXL|Bag|Van|Moto|Uber Moto|Flash|Uber Flash|Teen|Uber Teen|Envios).*$""", RegexOption.IGNORE_CASE)
 
     fun parse(rawText: String): RideOffer? {
         val lines = rawText.lines().map { it.trim() }.filter { it.isNotBlank() }
         if (lines.isEmpty()) return null
 
-        val isPreview = lines.any { it.equals("Tenho interesse", ignoreCase = true) }
-        val isAccept = lines.any { it.equals("Aceitar", ignoreCase = true) }
-        if (!isPreview && !isAccept) return null // não é uma tela de oferta de corrida
+        val isPreview = lines.any { it.contains("Tenho interesse", ignoreCase = true) }
+        val isAccept = lines.any { it.equals("Aceitar", ignoreCase = true) || it.contains("Aceitar corrida", ignoreCase = true) }
+        if (!isPreview && !isAccept) return null
 
-        val category = lines.firstOrNull { categoryRegex.matches(it) } ?: return null
-        val isExclusivo = lines.any { it.equals("Exclusivo", ignoreCase = true) }
-        val isVerificado = lines.any { it.equals("Verificado", ignoreCase = true) }
+        // Não aborta mais se a Uber inventar uma categoria nova: assume "Uber" como padrão
+        val category = lines.firstOrNull { categoryRegex.matches(it) } ?: "Uber"
+        val isExclusivo = lines.any { it.contains("Exclusivo", ignoreCase = true) }
+        val isVerificado = lines.any { it.contains("Verificado", ignoreCase = true) }
 
-        val fareLine = lines.firstOrNull { fareLineRegex.matches(it) } ?: return null
-        val fareTotal = fareValueRegex.find(fareLine)?.groupValues?.get(1)?.let(::parseBRL) ?: return null
+        // Pega o valor principal da corrida (ignorando "+R$" de bônus e "Est. de R$ .../km")
+        val fareTotal = lines
+            .filter { !it.contains("/km", ignoreCase = true) && !it.contains("inclu", ignoreCase = true) }
+            .firstNotNullOfOrNull { fareValueRegex.find(it)?.groupValues?.get(1)?.let(::parseBRL) }
+            ?: return null
 
-        val estRateLine = lines.firstOrNull { it.contains("Est.", ignoreCase = true) && it.contains("/km") }
+        val estRateLine = lines.firstOrNull { it.contains("Est.", ignoreCase = true) && it.contains("/km", ignoreCase = true) }
         val estimatedRatePerKm = estRateLine?.let { estRateRegex.find(it)?.groupValues?.get(1) }?.let(::parseBRL)
 
         val bonusTotal = lines.mapNotNull { bonusRegex.find(it)?.groupValues?.get(1) }
@@ -61,7 +58,7 @@ object OfferParser {
         val passengerRating = ratingMatch?.groupValues?.get(1)?.let(::parseBRL)
         val passengerRatingCount = ratingMatch?.groupValues?.get(2)?.toIntOrNull()
 
-        val segmentIdxs = lines.indices.filter { segmentRegex.matches(lines[it]) }
+        val segmentIdxs = lines.indices.filter { segmentRegex.find(lines[it]) != null }
         if (segmentIdxs.size < 2) return null
 
         val (pickupMin, pickupKm) = parseSegment(lines[segmentIdxs[0]]) ?: return null
@@ -91,16 +88,15 @@ object OfferParser {
 
     private fun parseSegment(line: String): Pair<Double, Double>? {
         val m = segmentRegex.find(line) ?: return null
-        val minutes = m.groupValues[1].toDoubleOrNull() ?: return null
-        val km = parseKm(m.groupValues[2]) ?: return null
-        return minutes to km
+        val hours = m.groupValues[1].toDoubleOrNull() ?: 0.0
+        val minutes = m.groupValues[2].toDoubleOrNull() ?: return null
+        val km = parseKm(m.groupValues[3]) ?: return null
+        return ((hours * 60.0) + minutes) to km
     }
 
-    // Dinheiro no app vem em formato BR: milhar com ponto, decimal com vírgula (R$ 1.234,56)
     private fun parseBRL(raw: String): Double? =
         raw.trim().replace(".", "").replace(",", ".").toDoubleOrNull()
 
-    // Distâncias no app vêm com ponto decimal, sem separador de milhar (3.0 km)
     private fun parseKm(raw: String): Double? =
         raw.trim().replace(",", ".").toDoubleOrNull()
 }
