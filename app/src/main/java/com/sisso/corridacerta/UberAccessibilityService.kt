@@ -11,7 +11,7 @@ import java.util.*
 class UberAccessibilityService : AccessibilityService() {
 
     private var lastRunAt = 0L
-    private val minIntervalMs = 600L
+    private val minIntervalMs = 500L
     private lateinit var overlay: OverlayManager
 
     override fun onServiceConnected() {
@@ -20,38 +20,40 @@ class UberAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event?.packageName != "com.ubercab.driver") {
-            if (::overlay.isInitialized) overlay.remove()
-            return
-        }
-
         val now = System.currentTimeMillis()
         if (now - lastRunAt < minIntervalMs) return
         lastRunAt = now
 
         val texts = mutableListOf<String>()
         val structDump = StringBuilder()
+        var hasUberContext = false
 
-        // Lê TODAS as janelas da Uber (incluindo pop-ups de oferta por cima do mapa)
         val allWindows = windows
         if (!allWindows.isNullOrEmpty()) {
             for (window in allWindows) {
                 val root = window.root ?: continue
-                if (root.packageName == "com.ubercab.driver") {
+                val pkg = root.packageName?.toString() ?: ""
+                if (pkg == "com.ubercab.driver") {
+                    hasUberContext = true
+                }
+                // Coleta textos da Uber e de possíveis janelas flutuantes de oferta
+                if (pkg == "com.ubercab.driver" || window.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM || window.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION) {
+                    structDump.append("--- WINDOW pkg=$pkg type=${window.type} ---\n")
                     collect(root, 0, texts, structDump)
                 }
                 root.recycle()
             }
-        } else {
-            val root = rootInActiveWindow ?: return
-            collect(root, 0, texts, structDump)
-            root.recycle()
+        }
+
+        if (!hasUberContext) {
+            if (::overlay.isInitialized) overlay.remove()
+            return
         }
 
         val fullText = texts.joinToString("\n")
         val hasOfferKeyword = fullText.contains("Aceitar", ignoreCase = true) ||
                               fullText.contains("Tenho interesse", ignoreCase = true) ||
-                              (fullText.contains("R$") && !fullText.contains("Você está offline", ignoreCase = true))
+                              Regex("""(?<!\+)R\$\s*\d""").containsMatchIn(fullText)
 
         saveDump(structDump.toString(), isOffer = hasOfferKeyword)
 
@@ -90,7 +92,6 @@ class UberAccessibilityService : AccessibilityService() {
     private fun saveDump(content: String, isOffer: Boolean) {
         try {
             val dir = File(filesDir, "dumps").apply { mkdirs() }
-            // Mantém os últimos 15 dumps para não lotar a memória
             dir.listFiles()?.sortedBy { it.lastModified() }?.dropLast(15)?.forEach { it.delete() }
 
             val prefix = if (isOffer) "OFERTA_dump_" else "dump_"
