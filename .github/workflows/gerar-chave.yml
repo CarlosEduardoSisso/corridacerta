@@ -1,0 +1,21 @@
+name: Gerar Chave Keystore
+
+on:
+  workflow_dispatch:
+
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Criar chave e transformar em texto
+        run: |
+          keytool -genkey -v -keystore corridacerta.jks -keyalg RSA -keysize 2048 -validity 10000 -alias corridacerta -storepass corridacerta123 -keypass corridacerta123 -dname "CN=CorridaCerta, OU=Dev, O=Sisso, L=Montes Claros, ST=MG, C=BR"
+          base64 -w 0 corridacerta.jks > chave_em_texto.txt
+
+      - name: Disponibilizar arquivos para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: minha-chave-secreta
+          path: |
+            corridacerta.jks
+            chave_em_texto.txt
