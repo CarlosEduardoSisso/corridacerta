@@ -124,7 +124,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-        private fun shareLatestDump() {
+    private fun shareLatestDump() {
         val dumpDir = File(filesDir, "dumps")
         val status = findViewById<TextView>(R.id.txtStatus)
         val allFiles = dumpDir.listFiles()?.toList().orEmpty()
@@ -146,18 +146,6 @@ class MainActivity : AppCompatActivity() {
         }
         startActivity(Intent.createChooser(intent, "Compartilhar dump"))
         status.text = "Ofertas salvas: ${offerFiles.size} | Enviando: ${latest.name}"
-    }
-
-        }
-
-        val uri: Uri = FileProvider.getUriForFile(this, "com.sisso.corridacerta.fileprovider", latest)
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        startActivity(Intent.createChooser(intent, "Compartilhar dump"))
-        status.text = "Compartilhando: ${latest.name}"
     }
 
     override fun onDestroy() {
