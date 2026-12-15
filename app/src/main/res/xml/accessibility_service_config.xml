@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<accessibility-service xmlns:android="http://android.com"
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowContentChanged|typeWindowStateChanged"
     android:accessibilityFlags="flagRetrieveInteractiveWindows"
     android:packageNames="com.ubercab.driver"
@@ -7,4 +7,3 @@
     android:notificationTimeout="200"
     android:canRetrieveWindowContent="true"
     android:description="@string/accessibility_service_description" />
-
