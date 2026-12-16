@@ -33,11 +33,9 @@ class UberAccessibilityService : AccessibilityService() {
             for (window in allWindows) {
                 val root = window.root ?: continue
                 val pkg = root.packageName?.toString() ?: ""
+                // Restrito ao pacote da Uber: ignora qualquer outra janela do sistema
                 if (pkg == "com.ubercab.driver") {
                     hasUberContext = true
-                }
-                // Coleta textos da Uber e de possíveis janelas flutuantes de oferta
-                if (pkg == "com.ubercab.driver" || window.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM || window.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION) {
                     structDump.append("--- WINDOW pkg=$pkg type=${window.type} ---\n")
                     collect(root, 0, texts, structDump)
                 }
