@@ -36,61 +36,98 @@
         android:textStyle="bold"
         android:text="Seus critérios" />
 
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:textSize="13sp"
+        android:textColor="#555555"
+        android:text="Preço do combustível (R$ por litro)" />
     <EditText
         android:id="@+id/inFuelPrice"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Preço do combustível (R$/litro)"
         android:inputType="numberDecimal" />
 
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:textSize="13sp"
+        android:textColor="#555555"
+        android:text="Consumo do carro (km por litro)" />
     <EditText
         android:id="@+id/inConsumption"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Consumo do carro (km/litro)"
         android:inputType="numberDecimal" />
 
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:textSize="13sp"
+        android:textColor="#555555"
+        android:text="Custo de manutenção (R$ por km rodado)" />
     <EditText
         android:id="@+id/inMaintenance"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Custo de manutenção (R$/km)"
         android:inputType="numberDecimal" />
 
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:textSize="13sp"
+        android:textColor="#555555"
+        android:text="Mínimo aceitável — lucro líquido por HORA (R$)" />
     <EditText
         android:id="@+id/inMinHour"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Mínimo aceitável (R$/hora líquido)"
         android:inputType="numberDecimal" />
 
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:textSize="13sp"
+        android:textColor="#555555"
+        android:text="Mínimo aceitável — lucro líquido por KM (R$)" />
     <EditText
         android:id="@+id/inMinKm"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Mínimo aceitável (R$/km líquido)"
         android:inputType="numberDecimal" />
 
     <Button
         android:id="@+id/btnSave"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="16dp"
         android:text="Salvar critérios" />
+
+    <Button
+        android:id="@+id/btnTestCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Testar Card (Simulação)" />
+
+    <Button
+        android:id="@+id/btnShareAll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:text="Compartilhar TODOS os dumps" />
 
     <Button
         android:id="@+id/btnShare"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
+        android:layout_marginTop="8dp"
         android:text="Compartilhar último dump (depuração)" />
-
-    <Button
-    android:id="@+id/btnTestCard"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="8dp"
-    android:text="Testar Card (Simulação)" />
 
     <TextView
         android:id="@+id/txtStatus"
