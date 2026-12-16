@@ -25,22 +25,33 @@ object CriteriaStore {
 
     fun load(context: Context): Criteria {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        return Criteria(
-            fuelPricePerLiter = p.getFloat("fuel_price", defaults.fuelPricePerLiter.toFloat()).toDouble(),
-            consumptionKmPerLiter = p.getFloat("consumption", defaults.consumptionKmPerLiter.toFloat()).toDouble(),
-            maintenanceCostPerKm = p.getFloat("maintenance", defaults.maintenanceCostPerKm.toFloat()).toDouble(),
-            minNetPerHour = p.getFloat("min_hour", defaults.minNetPerHour.toFloat()).toDouble(),
-            minNetPerKm = p.getFloat("min_km", defaults.minNetPerKm.toFloat()).toDouble()
-        )
+        return try {
+            Criteria(
+                fuelPricePerLiter = p.getString("fuel_price", null)?.toDoubleOrNull()
+                    ?: defaults.fuelPricePerLiter,
+                consumptionKmPerLiter = p.getString("consumption", null)?.toDoubleOrNull()
+                    ?: defaults.consumptionKmPerLiter,
+                maintenanceCostPerKm = p.getString("maintenance", null)?.toDoubleOrNull()
+                    ?: defaults.maintenanceCostPerKm,
+                minNetPerHour = p.getString("min_hour", null)?.toDoubleOrNull()
+                    ?: defaults.minNetPerHour,
+                minNetPerKm = p.getString("min_km", null)?.toDoubleOrNull()
+                    ?: defaults.minNetPerKm
+            )
+        } catch (e: ClassCastException) {
+            // versão anterior guardava como Float; descarta o formato antigo e usa os padrões
+            p.edit().clear().apply()
+            defaults
+        }
     }
 
     fun save(context: Context, c: Criteria) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putFloat("fuel_price", c.fuelPricePerLiter.toFloat())
-            .putFloat("consumption", c.consumptionKmPerLiter.toFloat())
-            .putFloat("maintenance", c.maintenanceCostPerKm.toFloat())
-            .putFloat("min_hour", c.minNetPerHour.toFloat())
-            .putFloat("min_km", c.minNetPerKm.toFloat())
+            .putString("fuel_price", c.fuelPricePerLiter.toString())
+            .putString("consumption", c.consumptionKmPerLiter.toString())
+            .putString("maintenance", c.maintenanceCostPerKm.toString())
+            .putString("min_hour", c.minNetPerHour.toString())
+            .putString("min_km", c.minNetPerKm.toString())
             .apply()
     }
 }
