@@ -53,6 +53,10 @@ class MainActivity : AppCompatActivity() {
             shareLatestDump()
         }
 
+        findViewById<Button>(R.id.btnShareAll).setOnClickListener {
+            shareAllDumps()
+        }
+
         findViewById<Button>(R.id.btnTestCard).setOnClickListener {
             triggerSimulatedOffer()
         }
@@ -146,6 +150,43 @@ class MainActivity : AppCompatActivity() {
         }
         startActivity(Intent.createChooser(intent, "Compartilhar dump"))
         status.text = "Ofertas salvas: ${offerFiles.size} | Enviando: ${latest.name}"
+    }
+
+    private fun shareAllDumps() {
+        val status = findViewById<TextView>(R.id.txtStatus)
+        try {
+            val dumpDir = File(filesDir, "dumps")
+            val allFiles = dumpDir.listFiles()
+                ?.filter { it.name != "TODOS_combinado.txt" }
+                ?.sortedBy { it.lastModified() }
+                .orEmpty()
+
+            if (allFiles.isEmpty()) {
+                status.text = "Nenhum dump encontrado ainda."
+                return
+            }
+
+            val combined = StringBuilder()
+            for (f in allFiles) {
+                combined.append("===== ${f.name} =====\n")
+                combined.append(f.readText())
+                combined.append("\n\n")
+            }
+
+            val outFile = File(dumpDir, "TODOS_combinado.txt")
+            outFile.writeText(combined.toString())
+
+            val uri: Uri = FileProvider.getUriForFile(this, "com.sisso.corridacerta.fileprovider", outFile)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(intent, "Compartilhar todos os dumps"))
+            status.text = "Compartilhando ${allFiles.size} arquivo(s) combinados em um só."
+        } catch (e: Exception) {
+            status.text = "Erro ao compartilhar todos: ${e.javaClass.simpleName}: ${e.message}"
+        }
     }
 
     override fun onDestroy() {
